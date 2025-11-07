@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="section-title">
+  <span>Toutes les musiques</span>
+  <button onclick="playAllMusics()" style="background:none; border:none; color:var(--accent); cursor:pointer; font-weight:600;">
+    Lire tout
+  </button>
+</div>
+<div class="music-grid" id="allMusicsGrid">Chargement...</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let allMusics = [];
+
+  async function loadAll() {
+    const res = await fetch('/api/musiques');
+    allMusics = await res.json();
+
+    document.getElementById('allMusicsGrid').innerHTML = allMusics.map((t, i) => `
+        <div class="music-card" onclick="loadPlaylist(allMusics, ${i})">
+            <img class="music-cover" src="${t.pochette || 'https://via.placeholder.com/180?text=' + encodeURIComponent(t.titre[0])}" alt="">
+            <div class="play-overlay"><i class="fas fa-play"></i></div>
+            <div class="music-info">
+                <h3>${t.titre}</h3>
+                <p>${t.artiste}</p>
+            </div>
+            <button onclick="event.stopPropagation(); showAddToPlaylistModal(${t.id})"
+                    style="position:absolute; top:8px; right:8px; background:rgba(0,0,0,0.6); border:none; color:white; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:0.9rem;">
+                +
+            </button>
+        </div>
+    `).join('');
+  }
+
+  window.playAllMusics = () => loadPlaylist(allMusics, 0);
+
+  document.addEventListener('DOMContentLoaded', loadAll);
+</script>
+{% endblock %}

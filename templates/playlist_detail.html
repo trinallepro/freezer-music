@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="section">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <h2>{{ playlist.nom }}</h2>
+        <div>
+            <button onclick="playEntirePlaylist()" class="play-all-btn">
+                Lire tout
+            </button>
+            <button onclick="deletePlaylist({{ playlist.id }})" class="delete-btn">
+                Supprimer
+            </button>
+        </div>
+    </div>
+    <p>{{ musiques|length }} musique{{ 's' if musiques|length > 1 else '' }}</p>
+</div>
+
+<div class="music-list" id="playlistTracks">
+    {% for m in musiques %}
+    <div class="music-card" onclick="playTrackFromPlaylist({{ loop.index0 }})">
+        <img src="{{ m.pochette or 'https://via.placeholder.com/180?text=' ~ m.titre[0] }}" alt="Pochette">
+        <div class="music-info">
+            <h3>{{ m.titre }}</h3>
+            <p>{{ m.artiste }}</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+    .play-all-btn {
+        background: var(--accent); color: white; border: none; padding: 10px 20px;
+        border-radius: 8px; cursor: pointer; font-weight: 600; margin-right: 10px;
+        transition: 0.2s;
+    }
+    .play-all-btn:hover { background: #cc0044; }
+
+    .delete-btn {
+        background: #e74c3c; color: white; border: none; padding: 10px 16px;
+        border-radius: 8px; cursor: pointer; font-size: 14px;
+    }
+    .delete-btn:hover { background: #c0392b; }
+</style>
+
+<script>
+    // Stocker les musiques de la playlist
+    const playlistTracks = {{ musiques|tojson }};
+
+    // === Lire toute la playlist ===
+    window.playEntirePlaylist = function() {
+        if (playlistTracks.length === 0) return;
+        loadPlaylist(playlistTracks, 0);  // Démarre à la première
+    };
+
+    // === Lire une musique spécifique de la playlist ===
+    window.playTrackFromPlaylist = function(index) {
+        loadPlaylist(playlistTracks, index);
+    };
+
+    // === Supprimer la playlist ===
+    async function deletePlaylist(id) {
+        if (!confirm("Supprimer cette playlist ?")) return;
+        await fetch(`/api/playlist/${id}`, { method: 'DELETE' });
+        window.location.href = '/';
+    }
+
+    // Charger la playlist au démarrage (optionnel)
+    document.addEventListener('DOMContentLoaded', () => {
+        // Optionnel : charger dans le lecteur sans jouer
+        // loadPlaylist(playlistTracks);
+    });
+</script>
+
+{% endblock %}

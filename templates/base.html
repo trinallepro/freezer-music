@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Freezer Music</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0a; --sidebar: #000; --card: #111; --text: #fff; --text-muted: #aaa;
+            --accent: #e91e63; --hover: #1a1a1a;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; }
+
+        /* SIDEBAR */
+        #sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 240px; background: var(--sidebar); padding: 20px; z-index: 100; }
+        #logo { font-size: 1.8rem; font-weight: 700; margin-bottom: 40px; color: var(--accent); }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; font-weight: 500; }
+        .nav-item:hover, .nav-item.active { background: var(--hover); }
+        .nav-item.active { color: var(--accent); }
+        .nav-item i { width: 20px; }
+
+        /* MAIN */
+        #main { margin-left: 240px; padding: 20px; min-height: 100vh; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .search-bar { background: var(--card); border-radius: 30px; padding: 10px 16px; width: 400px; display: flex; align-items: center; gap: 10px; }
+        .search-bar input { background: none; border: none; color: white; width: 100%; outline: none; }
+
+        /* SECTION */
+        .section-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .music-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+            /* Ajout pour le tri */
+            > * { order: 0; }
+        }
+        .music-card { background: var(--card); border-radius: 12px; overflow: hidden; cursor: pointer; transition: 0.3s; position: relative; }
+        .music-card:hover { transform: translateY(-6px); }
+        .music-cover { width: 100%; height: 180px; object-fit: cover; }
+        .play-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.7); width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; opacity: 0; transition: 0.3s; }
+        .music-card:hover .play-overlay { opacity: 1; }
+
+        /* PLAYER */
+        #player { position: fixed; bottom: 0; left: 0; right: 0; background: #111; padding: 16px 20px; display: flex; align-items: center; gap: 16px; border-top: 1px solid #222; z-index: 1000; }
+        #current-cover { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
+        .player-info h4 { font-size: 0.95rem; font-weight: 600; }
+        .player-info p { font-size: 0.8rem; color: var(--text-muted); }
+        .control-btn { background: none; border: none; color: white; font-size: 1.3rem; cursor: pointer; }
+        #play-pause-btn { background: var(--accent); width: 40px; height: 40px; font-size: 1.1rem; border-radius: 50%; }
+
+        /* MODAL */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-content { background: #111; padding: 24px; border-radius: 16px; width: 90%; max-width: 400px; color: white; }
+        .playlist-item { padding: 12px; background: #222; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; cursor: pointer; }
+
+        @media (max-width: 768px) {
+            #sidebar { width: 70px; padding: 20px 10px; } #sidebar .nav-text { display: none; }
+            #main { margin-left: 70px; } .search-bar { width: 200px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+    <div id="logo">Freezer</div>
+    <div class="nav-item active" onclick="location.href='/'"><i class="fas fa-home"></i><span class="nav-text">Accueil</span></div>
+    <div class="nav-item" onclick="location.href='/library'"><i class="fas fa-music"></i><span class="nav-text">Bibliothèque</span></div>
+    <div class="nav-item" onclick="location.href='/playlists'"><i class="fas fa-list"></i><span class="nav-text">Playlists</span></div>
+    {% if current_user.is_authenticated %}
+    <div class="nav-item" onclick="document.getElementById('uploadModal').style.display='flex'"><i class="fas fa-plus"></i><span class="nav-text">Upload</span></div>
+    <a href="{{ url_for('logout') }}" class="nav-item">
+        <i class="fas fa-sign-out-alt"></i>
+        <span class="nav-text">Déconnexion</span>
+    </a>    {% else %}
+    <div class="nav-item" onclick="location.href='/login'"><i class="fas fa-sign-in-alt"></i><span class="nav-text">Connexion</span></div>
+    {% endif %}
+</div>
+
+<!-- MAIN -->
+<div id="main">
+    <div class="top-bar">
+        <div class="search-bar"><i class="fas fa-search"></i><input type="text" placeholder="Rechercher..." id="searchInput"></div>
+        <div>{{ current_user.username|default('Invité') }}</div>
+    </div>
+    {% block content %}{% endblock %}
+</div>
+
+<!-- PLAYER -->
+<div id="player">
+    <img id="current-cover" src="https://via.placeholder.com/56?text=?" alt="">
+    <div class="player-info">
+        <h4 id="current-title">Aucune musique</h4>
+        <p id="current-artist"></p>
+    </div>
+    <button class="control-btn" id="prev-btn"><i class="fas fa-step-backward"></i></button>
+    <button class="control-btn" id="play-pause-btn"><i class="fas fa-play"></i></button>
+    <button class="control-btn" id="next-btn"><i class="fas fa-step-forward"></i></button>
+</div>
+
+<audio id="audio"></audio>
+
+<!-- MODALS -->
+<div id="uploadModal" class="modal">
+    <div class="modal-content">
+        <h3>Upload</h3>
+        <div id="dropZone" style="border:2px dashed #444; padding:30px; text-align:center; cursor:pointer;">
+            <p>Cliquez ou glissez-déposez</p>
+            <input type="file" id="fileInput" multiple accept="audio/*" style="display:none;">
+        </div>
+        <div id="uploadList"></div>
+    </div>
+</div>
+
+<div id="addToPlaylistModal" class="modal">
+    <div class="modal-content">
+        <h3>Ajouter à une playlist</h3>
+        <div id="modalPlaylistList">Chargement...</div>
+    </div>
+</div>
+
+<!-- JS GLOBAL -->
+<script>
+    // === LECTEUR ===
+    let playlist = [], currentIndex = 0;
+    const audio = document.getElementById('audio');
+    const titleEl = document.getElementById('current-title');
+    const artistEl = document.getElementById('current-artist');
+    const coverEl = document.getElementById('current-cover');
+    const playBtn = document.getElementById('play-pause-btn');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+
+    window.loadPlaylist = function(tracks, start = 0) {
+        playlist = tracks;
+        currentIndex = start;
+        if (tracks.length) playTrack(currentIndex);
+    };
+
+    window.playTrack = function(i) {
+        if (i < 0 || i >= playlist.length) return;
+        currentIndex = i;
+        const t = playlist[i];
+        audio.src = `/uploads/${t.fichier}`;
+        titleEl.textContent = t.titre;
+        artistEl.textContent = t.artiste;
+        coverEl.src = t.pochette || `https://via.placeholder.com/56?text=${t.titre[0]}`;
+        audio.play();
+        playBtn.innerHTML = '<i class="fas fa-pause"></i>';
+    };
+
+    playBtn.onclick = () => audio.paused ? (audio.play(), playBtn.innerHTML = '<i class="fas fa-pause"></i>') : (audio.pause(), playBtn.innerHTML = '<i class="fas fa-play"></i>');
+    prevBtn.onclick = () => playTrack((currentIndex - 1 + playlist.length) % playlist.length);
+    nextBtn.onclick = () => playTrack((currentIndex + 1) % playlist.length);
+    audio.onended = () => nextBtn.click();
+
+    // === UPLOAD ===
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    dropZone.onclick = () => fileInput.click();
+    dropZone.ondrop = e => { e.preventDefault(); handleFiles(e.dataTransfer.files); };
+    dropZone.ondragover = e => e.preventDefault();
+    fileInput.onchange = () => handleFiles(fileInput.files);
+
+    function handleFiles(files) {
+        const list = document.getElementById('uploadList');
+        list.innerHTML = '';
+        const form = new FormData();
+        Array.from(files).forEach(f => { form.append('musiques', f); list.innerHTML += `<div>${f.name} <span id="s${f.name}">Envoi...</span></div>`; });
+        fetch('/upload', { method: 'POST', body: form })
+            .then(r => r.json())
+            .then(d => { d.results.forEach((r, i) => { document.getElementById(`s${files[i].name}`).textContent = r.success ? 'OK' : 'Erreur'; }); });
+    }
+
+    // === PLAYLIST MODAL ===
+    let currentMusiqueId = 0;
+    window.showAddToPlaylistModal = async id => {
+        currentMusiqueId = id;
+        const m = document.getElementById('addToPlaylistModal');
+        const l = document.getElementById('modalPlaylistList');
+        const res = await fetch('/api/playlists');
+        const pls = await res.json();
+        l.innerHTML = pls.map(p => `<div class="playlist-item" onclick="addToPlaylist(${p.id})">${p.nom} <span>${p.nb_musiques}</span></div>`).join('');
+        m.style.display = 'flex';
+    };
+
+    window.addToPlaylist = async id => {
+        await fetch(`/api/playlist/${id}/toggle`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({musique_id: currentMusiqueId}) });
+        document.getElementById('addToPlaylistModal').style.display = 'none';
+    };
+
+    // === NAVIGATION ===
+    function logout() { fetch('/logout', {method: 'POST'}).then(() => location.href = '/'); }
+
+    // === RECHERCHE ===
+    // === RECHERCHE INTELLIGENTE ===
+    function fuzzyScore(str, query) {
+        str = str.toLowerCase();
+        query = query.toLowerCase().trim();
+        if (!query) return 1;
+        if (str.includes(query)) return 1;
+
+        // Recherche partielle (mots séparés)
+        const words = query.split(' ');
+        let score = 0;
+        for (let word of words) {
+            if (str.includes(word)) score += 0.5;
+            else {
+                // Distance Levenshtein simplifiée
+                let minDist = word.length;
+                for (let i = 0; i <= str.length - word.length; i++) {
+                    let dist = 0;
+                    for (let j = 0; j < word.length; j++) {
+                        if (str[i+j] !== word[j]) dist++;
+                    }
+                    minDist = Math.min(minDist, dist);
+                }
+                if (minDist <= 2) score += (1 - minDist / word.length) * 0.3;
+            }
+        }
+        return score;
+    }
+
+    // Mise à jour de la recherche
+    document.getElementById('searchInput').oninput = (e) => {
+        const query = e.target.value;
+        const cards = document.querySelectorAll('.music-card');
+        const results = [];
+
+        cards.forEach(card => {
+            const title = card.querySelector('h3').textContent;
+            const artist = card.querySelector('p').textContent;
+            const score = Math.max(fuzzyScore(title, query), fuzzyScore(artist, query));
+            results.push({ card, score });
+        });
+
+        // Trier par score décroissant
+        results.sort((a, b) => b.score - a.score);
+
+        // Afficher dans l'ordre
+        results.forEach(({ card, score }) => {
+            card.style.display = score > 0.3 ? 'block' : 'none';
+            card.style.order = score > 0.3 ? -results.indexOf({ card, score }) : 999;
+        });
+    };
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

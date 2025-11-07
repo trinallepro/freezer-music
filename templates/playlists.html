@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="section-title">
+    <span>Mes playlists</span>
+    <button onclick="showCreateModal()" style="background:var(--accent); color:white; border:none; padding:8px 16px; border-radius:8px; cursor:pointer;">
+        Nouvelle playlist
+    </button>
+</div>
+<div class="music-grid" id="playlistsGrid">Chargement...</div>
+
+<!-- MODAL CRÉATION -->
+<div id="createModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">Nouvelle playlist</div>
+        <input type="text" id="playlistName" placeholder="Nom..." style="width:100%; padding:12px; margin:12px 0; background:#222; border:none; border-radius:8px; color:white;">
+        <div style="display:flex; gap:10px;">
+            <button onclick="createPlaylist()" style="flex:1; background:var(--accent); color:white; border:none; padding:10px; border-radius:8px;">Créer</button>
+            <button onclick="closeModal('createModal')" style="flex:1; background:#444; color:white; border:none; padding:10px; border-radius:8px;">Annuler</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function loadPlaylists() {
+        const res = await fetch('/api/playlists');
+        const playlists = await res.json();
+
+        document.getElementById('playlistsGrid').innerHTML = playlists.map(p => `
+        <div class="music-card" onclick="location.href='/playlist/${p.id}'" style="text-align:center;">
+            <div style="width:100%; height:180px; background:#222; border-radius:12px 12px 0 0; display:flex; align-items:center; justify-content:center;">
+                <i class="fas fa-list" style="font-size:3rem; color:#666;"></i>
+            </div>
+            <div class="music-info">
+                <h3>${p.nom}</h3>
+                <p>${p.nb_musiques} musique${p.nb_musiques > 1 ? 's' : ''}</p>
+            </div>
+        </div>
+    `).join('');
+    }
+
+    function showCreateModal() {
+        document.getElementById('createModal').style.display = 'flex';
+        document.getElementById('playlistName').focus();
+    }
+
+    async function createPlaylist() {
+        const name = document.getElementById('playlistName').value.trim();
+        if (!name) return alert("Nom requis");
+        await fetch('/api/playlists', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nom: name })
+        });
+        closeModal('createModal');
+        loadPlaylists();
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    document.addEventListener('DOMContentLoaded', loadPlaylists);
+</script>
+{% endblock %}

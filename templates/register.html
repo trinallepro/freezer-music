@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div style="max-width:400px; margin:0 auto; text-align:center; padding:40px 20px;">
+    <h2 style="font-size:2rem; margin-bottom:30px;">Inscription</h2>
+    <form id="registerForm" style="display:flex; flex-direction:column; gap:16px;">
+        <input type="text" name="username" placeholder="Nom d'utilisateur" required
+               style="padding:14px; background:#222; border:none; border-radius:12px; color:white; font-size:1rem;">
+        <input type="password" name="password" placeholder="Mot de passe" required
+               style="padding:14px; background:#222; border:none; border-radius:12px; color:white; font-size:1rem;">
+        <button type="submit" style="background:var(--accent); color:white; border:none; padding:14px; border-radius:12px; font-weight:600; cursor:pointer;">
+            Créer un compte
+        </button>
+    </form>
+    <p style="margin-top:20px; color:#aaa;">
+        Déjà un compte ? <a href="/login" style="color:var(--accent);">Se connecter</a>
+    </p>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('registerForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const form = new FormData(e.target);
+        const res = await fetch('/register', {
+            method: 'POST',
+            body: new URLSearchParams(form)
+        });
+        if (res.ok) location.href = '/';
+        else alert("Erreur lors de l'inscription");
+    };
+</script>
+{% endblock %}
